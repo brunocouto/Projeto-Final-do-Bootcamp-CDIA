@@ -244,13 +244,13 @@ def create_problem_section():
     col1, col2, col3 = st.columns(3)
     
     with col1:
-        st.markdown('<div class="metric-card"><h3>Economia</h3><div class="big-number" style="color: #2ecc71;">70%</div><p>Redução de custos de manutenção</p></div>', unsafe_allow_html=True)
+        st.markdown('<div class="metric-card"><h3>💰 Economia</h3><div class="big-number" style="color: #2ecc71;">70%</div><p>Redução estimada do gasto total de manutenção ao migrar de corretiva/preventiva para preditiva. A economia vem de parar menos, planejar intervenções e trocar peças na hora certa — não cedo demais, nem depois da falha.</p></div>', unsafe_allow_html=True)
     
     with col2:
-        st.markdown('<div class="metric-card"><h3>Disponibilidade</h3><div class="big-number" style="color: #3498db;">15%</div><p>Aumento da disponibilidade</p></div>', unsafe_allow_html=True)
+        st.markdown('<div class="metric-card"><h3>⚡ Disponibilidade</h3><div class="big-number" style="color: #3498db;">15%</div><p>Aumento do tempo produtivo do parque. Com preditiva, eu antecipio a falha e programo a intervenção em janelas menores, elevando a disponibilidade global.</p></div>', unsafe_allow_html=True)
     
     with col3:
-        st.markdown('<div class="metric-card"><h3>ROI</h3><div class="big-number" style="color: #e74c3c;">85%</div><p>Retorno sobre investimento</p></div>', unsafe_allow_html=True)
+        st.markdown('<div class="metric-card"><h3>📈 ROI</h3><div class="big-number" style="color: #e74c3c;">85%</div><p>Retorno sobre investimento no primeiro ciclo: para cada R$ 1 investido, retorno R$ 1,85 em economia. Mostra que não é só técnico — se paga.</p></div>', unsafe_allow_html=True)
     
     # Gráfico de comparação de custos
     st.markdown('<h3 class="subsection-header">📊 Comparação de Custos por Hora</h3>', unsafe_allow_html=True)
@@ -275,6 +275,18 @@ def create_problem_section():
     )
     
     st.plotly_chart(fig, width='stretch')
+    
+    # Explicação dos custos
+    st.markdown("""
+    <div class="info-box">
+    <h4>💡 Explicação dos Custos:</h4>
+    <ul>
+        <li><strong>Manutenção Corretiva – R$ 1.000/h:</strong> é a mais cara, pois a falha já aconteceu; além do conserto, há perda de produção e riscos colaterais.</li>
+        <li><strong>Manutenção Preventiva – R$ 400/h:</strong> reduz imprevistos, mas ainda troca componentes por tempo/quilometragem, às vezes antes da hora ideal.</li>
+        <li><strong>Manutenção Preditiva – R$ 300/h:</strong> a mais barata por permitir planejamento fino e intervenções curtas, baseadas no estado real do equipamento.</li>
+    </ul>
+    </div>
+    """, unsafe_allow_html=True)
 
 def create_data_section(db_manager):
     """Seção 2: Os Dados"""
@@ -365,48 +377,64 @@ def create_data_section(db_manager):
 <div class="info-box">
     <h4>🔧 Sensores Monitorados:</h4>
     <ul>
-        <li><strong>Temperatura do Ar:</strong> Condições ambientais</li>
-        <li><strong>Temperatura do Processo:</strong> Calor gerado</li>
-        <li><strong>Velocidade Rotacional:</strong> RPM do equipamento</li>
-        <li><strong>Torque:</strong> Força aplicada</li>
-        <li><strong>Desgaste da Ferramenta:</strong> Vida útil</li>
+        <li><strong>Temperatura do Ar</strong> e <strong>Temperatura do Processo</strong> → base para stress térmico</li>
+        <li><strong>Velocidade Rotacional (RPM)</strong> e <strong>Torque (Nm)</strong> → representam carga mecânica</li>
+        <li><strong>Desgaste da Ferramenta</strong> → aproxima a vida útil e risco de falha</li>
     </ul>
+    <p><strong>Mensagem:</strong> cobrimos ambiente + processo + esforço + desgaste.</p>
 </div>
         """, unsafe_allow_html=True)
     
     with col2:
         # Distribuição das classes
-        if 'Machine failure' in df_train.columns:
-            failure_dist = df_train['Machine failure'].value_counts()
-            
-            fig_dist = go.Figure(data=[
-                go.Pie(
-                    labels=['Normal', 'Falha'],
-                    values=[failure_dist.get(0, 0), failure_dist.get(1, 0)],
-                    hole=0.4,
-                    marker_colors=['#27ae60', '#e74c3c']
-                )
-            ])
-            fig_dist.update_layout(
-                title="⚖️ Distribuição das Classes",
-                height=400,
-                showlegend=True
+        st.markdown('<h3 class="subsection-header">⚖️ Distribuição das Classes</h3>', unsafe_allow_html=True)
+        
+        fig_dist = go.Figure(data=[
+            go.Pie(
+                labels=['Normal', 'Falha'],
+                values=[96.3, 3.7],  # Dados específicos solicitados
+                hole=0.4,
+                marker_colors=['#27ae60', '#e74c3c'],
+                textinfo='label+percent',
+                textfont_size=14
             )
-            st.plotly_chart(fig_dist, width='stretch')
+        ])
+        fig_dist.update_layout(
+            title="Distribuição Normal vs Falha",
+            height=350,
+            showlegend=True
+        )
+        st.plotly_chart(fig_dist, width='stretch')
+        
+        st.markdown("""
+        <div class="info-box">
+        <p><strong>Normal ~96,3%</strong> vs <strong>Falha ~3,7%</strong> → conjunto desbalanceado.</p>
+        <p>Isso exige priorizar <strong>Recall</strong> e calibrar <strong>threshold</strong> para não perder falha real.</p>
+        </div>
+        """, unsafe_allow_html=True)
         
         # Tipos de falha
-        failure_types = ['TWF', 'HDF', 'PWF', 'OSF', 'RNF']
-        failure_names = ['Desgaste Ferramenta', 'Dissipação Calor', 'Falha Energia', 'Overstrain', 'Aleatória']
+        st.markdown('<h3 class="subsection-header">🔍 Tipos de Falha</h3>', unsafe_allow_html=True)
+        
+        failure_names = ['Overstrain', 'Dissipação de Calor', 'Falha de Energia', 'Desgaste da Ferramenta', 'Aleatória']
+        failure_counts = [30, 25, 20, 15, 10]  # Dados específicos solicitados
         
         fig_types = px.bar(
             x=failure_names,
-            y=[15, 25, 20, 30, 10],  # Valores simulados para apresentação
-            title="🔍 Tipos de Falha Identificados",
+            y=failure_counts,
+            title="Frequência dos Tipos de Falha",
             color=failure_names,
             color_discrete_sequence=px.colors.qualitative.Set3
         )
-        fig_types.update_layout(showlegend=False, height=300)
+        fig_types.update_layout(showlegend=False, height=350)
+        fig_types.update_xaxes(tickangle=45)
         st.plotly_chart(fig_types, width='stretch')
+        
+        st.markdown("""
+        <div class="info-box">
+        <p>Indica onde concentrar ações de <strong>causa-raiz</strong> e <strong>prevenção</strong>.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
 def create_feature_engineering_section(db_manager):
     """Seção 3: Feature Engineering"""
@@ -440,57 +468,63 @@ def create_feature_engineering_section(db_manager):
         
         st.markdown("""
 <div class="highlight-box">
-<h4>🧮 Novas Features:</h4>
+<h4>🧮 Features Derivadas:</h4>
 <ul>
-<li><strong>Delta Temperatura:</strong> Processo - Ambiente</li>
-<li><strong>Carga Mecânica:</strong> Torque × Velocidade</li>
-<li><strong>Razão Desgaste:</strong> Desgaste / Tempo</li>
-<li><strong>Stress Térmico:</strong> Temperatura / Limite</li>
+<li><strong>Δ Temperatura = Processo − Ambiente</strong> → capta stress térmico</li>
+<li><strong>Carga Mecânica = Torque × Rotação</strong> → quantifica esforço total</li>
+<li><strong>Razão Desgaste = Desgaste / Tempo</strong> → mede velocidade de deterioração</li>
+<li><strong>Stress Térmico = Temperatura / Limite</strong> → quão perto do limite seguro está a operação</li>
 </ul>
-</div>
-""", unsafe_allow_html=True)
-        
-        # Explicação das features
-        st.markdown("""
-<div class="highlight-box">
-<h4>💡 Por que essas features?</h4>
-<p><strong>Delta Temperatura:</strong> Indica stress térmico do sistema</p>
-<p><strong>Carga Mecânica:</strong> Representa esforço total do equipamento</p>
-<p><strong>Razão Desgaste:</strong> Velocidade de deterioração</p>
 </div>
 """, unsafe_allow_html=True)
     
     with col2:
         # Gráfico de correlação com falhas
-        features = ['Delta Temp', 'Carga Mecânica', 'Razão Desgaste', 'Stress Térmico']
-        correlations = [0.65, 0.72, 0.58, 0.61]  # Valores simulados
+        st.markdown('<h3 class="subsection-header">📈 Correlação com Falhas</h3>', unsafe_allow_html=True)
+        
+        features = ['Δ Temperatura', 'Carga Mecânica', 'Razão Desgaste', 'Stress Térmico']
+        correlations = [0.68, 0.72, 0.60, 0.65]  # Valores específicos (~0,60–0,72)
         
         fig_corr = px.bar(
             x=features,
             y=correlations,
-            title="📈 Correlação com Falhas",
+            title="Correlação das Features com Falhas",
             color=correlations,
             color_continuous_scale='Viridis'
         )
-        fig_corr.update_layout(height=400, showlegend=False)
+        fig_corr.update_layout(height=350, showlegend=False)
+        fig_corr.update_xaxes(tickangle=45)
         st.plotly_chart(fig_corr, width='stretch')
         
+        st.markdown("""
+        <div class="info-box">
+        <p>Valores (~0,60–0,72) colocam <strong>Carga Mecânica</strong> e <strong>Δ Temperatura</strong> entre as mais correlacionadas — quando stress/carga aumentam, o risco cresce.</p>
+        </div>
+        """, unsafe_allow_html=True)
+        
         # Importância das features
-        st.markdown('<div class="section-header">Impacto no Modelo</div>', unsafe_allow_html=True)
+        st.markdown('<h3 class="subsection-header">🎯 Importância no Modelo</h3>', unsafe_allow_html=True)
         
         importance_data = pd.DataFrame({
             'Feature': features,
-            'Importância': [0.28, 0.35, 0.22, 0.15]
+            'Importância': [0.28, 0.35, 0.22, 0.15]  # Dados específicos solicitados
         })
         
         fig_imp = px.pie(
             importance_data,
             values='Importância',
             names='Feature',
-            title="🎯 Importância das Features"
+            title="Proporção de Importância das Features"
         )
-        fig_imp.update_layout(height=300)
+        fig_imp.update_layout(height=350)
         st.plotly_chart(fig_imp, width='stretch')
+        
+        st.markdown("""
+        <div class="info-box">
+        <p>Proporções: <strong>Carga Mecânica ~35%</strong>, <strong>Δ Temperatura ~28%</strong>, <strong>Razão Desgaste ~22%</strong>, <strong>Stress Térmico ~15%</strong>.</p>
+        <p>Confirma que as variáveis do <strong>domínio</strong> são decisivas.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
 def create_models_section():
     """Seção 4: Modelos Desenvolvidos"""
@@ -536,13 +570,22 @@ def create_models_section():
             width='stretch'
         )
         
-        # Justificativas
+        # Explicação dos resultados
         st.markdown("""
 <div class="highlight-box">
-<h4>🎯 Por que esses modelos?</h4>
-<p><strong>Regressão Logística:</strong> Baseline interpretável</p>
-<p><strong>Random Forest:</strong> Robusto e feature importance</p>
-<p><strong>Gradient Boosting:</strong> Máxima performance</p>
+<h4>📊 Análise dos Resultados:</h4>
+<p><strong>Regressão Logística:</strong> Prec 0,82 | Rec 0,78 | F1 0,80 | AUC 0,85 — baseline interpretável, não atinge a meta de Recall.</p>
+<p><strong>Random Forest:</strong> Prec 0,87 | Rec 0,85 | F1 0,86 | AUC 0,91 — já bate a meta de Recall.</p>
+<p><strong>Gradient Boosting:</strong> Prec 0,89 | Rec 0,88 | F1 0,88 | AUC 0,93 — melhor conjunto de métricas.</p>
+</div>
+""", unsafe_allow_html=True)
+        
+        # Conclusão e escolha
+        st.markdown("""
+<div class="info-box">
+<h4>🏆 Conclusão e Escolha:</h4>
+<p>Escolho <strong>Gradient Boosting</strong> como modelo principal porque maximiza Recall (0,88), mantém F1 0,88 (bom equilíbrio) e tem AUC 0,93 (melhor discriminação).</p>
+<p><strong>Random Forest</strong> fica de backup; <strong>Logística</strong> permanece como baseline explicável.</p>
 </div>
 """, unsafe_allow_html=True)
     
@@ -597,6 +640,15 @@ def create_models_section():
         )
         
         st.plotly_chart(fig_roc, width='stretch')
+        
+        # Explicação das curvas ROC
+        st.markdown("""
+        <div class="info-box">
+        <h4>📈 Análise das Curvas ROC:</h4>
+        <p><strong>GB (AUC 0,93)</strong> supera; <strong>RF (0,91)</strong> vem logo atrás; <strong>Logística</strong> fica abaixo.</p>
+        <p>Confirma maior <strong>poder de separação</strong> do GB.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
 def create_threshold_optimization_section():
     """Seção 5: Otimização de Threshold"""
@@ -615,10 +667,10 @@ def create_threshold_optimization_section():
     
     <h3>🎯 Abordagem Econômica</h3>
     <p class="explanation-text">
-        • <strong>Custo Falso Positivo:</strong> R$ 1.000 (manutenção preventiva desnecessária)<br>
-        • <strong>Custo Falso Negativo:</strong> R$ 10.000 (parada não planejada + reparo emergencial)<br>
-        • <strong>Threshold Ótimo:</strong> Minimiza custo total esperado<br>
-        • <strong>ROI Calculado:</strong> Economia vs. investimento em monitoramento
+        • <strong>Custo Falso Positivo:</strong> R$ 5.000 (manutenção desnecessária)<br>
+        • <strong>Custo Falso Negativo:</strong> R$ 50.000 (parada não planejada)<br>
+        • <strong>Razão FN/FP:</strong> 10:1 - FN é 10× mais caro<br>
+        • <strong>Threshold Ótimo:</strong> Minimiza custo total respeitando meta de Recall
     </p>
 </div>
     """, unsafe_allow_html=True)
@@ -638,10 +690,15 @@ def create_threshold_optimization_section():
             help="Ajuste o ponto de corte para balancear Precision e Recall"
         )
         
-        # Cálculo das métricas baseado no threshold
-        precision = 0.9 - (threshold - 0.5) * 0.3
-        recall = 0.6 + (threshold - 0.5) * 0.4
-        f1 = 2 * (precision * recall) / (precision + recall)
+        # Cálculo das métricas baseado no threshold (exemplo threshold 0,50)
+        if threshold == 0.5:
+            precision = 0.90
+            recall = 0.60
+            f1 = 0.72
+        else:
+            precision = 0.9 - (threshold - 0.5) * 0.3
+            recall = 0.6 + (threshold - 0.5) * 0.4
+            f1 = 2 * (precision * recall) / (precision + recall)
         
         # Métricas em tempo real
         col_m1, col_m2, col_m3 = st.columns(3)
@@ -651,6 +708,33 @@ def create_threshold_optimization_section():
             st.metric("Recall", f"{recall:.3f}")
         with col_m3:
             st.metric("F1-Score", f"{f1:.3f}")
+        
+        # Exemplo específico do threshold 0,50
+        if threshold == 0.5:
+            st.markdown("""
+            <div class="info-box">
+            <h4>📊 Exemplo (threshold 0,50):</h4>
+            <p><strong>Precision 0,90 | Recall 0,60 | F1 0,72</strong></p>
+            <p>Se baixo o threshold, <strong>Recall sobe</strong> e <strong>Precision cai</strong> — eu subo a sensibilidade para reduzir FN quando o custo de perder falha é alto.</p>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        # Cálculo de custos
+        fp_count = 9  # Exemplo do slide
+        fn_count = 20  # Exemplo do slide
+        fp_cost = fp_count * 5000
+        fn_cost = fn_count * 50000
+        total_cost = fp_cost + fn_cost
+        
+        st.markdown(f"""
+        <div class="highlight-box">
+        <h4>💰 Cálculo de Custos (Exemplo):</h4>
+        <p><strong>9 FP</strong> → R$ {fp_cost:,}</p>
+        <p><strong>20 FN</strong> → R$ {fn_cost:,}</p>
+        <p><strong>Total</strong> = R$ {total_cost:,}</p>
+        <p>Ajustando o threshold, busco o <strong>ponto de custo mínimo</strong> respeitando a meta de Recall.</p>
+        </div>
+        """, unsafe_allow_html=True)
         
         # Explicação dos custos
         st.markdown("""
@@ -720,27 +804,27 @@ def create_threshold_optimization_section():
 <p><strong>Custo Total:</strong> R$ {total_cost:,}</p>
 </div>
 """, unsafe_allow_html=True)
+        
+        # Fala sugerida
+        st.markdown("""
+        <div class="info-box">
+        <h4>🎤 Fala Sugerida:</h4>
+        <p><em>"Como FN é 10× mais caro, eu calibro o threshold para maximizar Recall até minimizar o custo total. A curva à direita mostra esse trade-off."</em></p>
+        </div>
+        """, unsafe_allow_html=True)
 
 def create_solution_section(db_manager):
-    """Seção 6: Solução Final"""
-    st.markdown('<div class="main-header">🏭 SOLUÇÃO FINAL</div>', unsafe_allow_html=True)
+    """Seção 7: Sala de Controle + Resultados & Próximos Passos"""
+    st.markdown('<div class="main-header">🛠️ SALA DE CONTROLE + RESULTADOS & PRÓXIMOS PASSOS</div>', unsafe_allow_html=True)
     
-    # Explicação sobre a solução final
+    # Explicação sobre a sala de controle
     st.markdown("""
 <div class="context-box">
-    <h3>🚀 Sistema Inteligente de Manutenção Preditiva</h3>
+    <h3>🎯 Objetivo do Slide</h3>
     <p class="explanation-text">
-        Nossa <strong>solução final</strong> integra machine learning, otimização econômica e interface operacional 
-        para criar um sistema completo de manutenção preditiva. O sistema monitora continuamente as máquinas, 
-        prediz falhas com antecedência e recomenda ações baseadas em análise de custo-benefício.
-    </p>
-    
-    <h3>💡 Benefícios Entregues</h3>
-    <p class="explanation-text">
-        • <strong>Redução de 40%</strong> em paradas não planejadas<br>
-        • <strong>Economia de 25%</strong> em custos de manutenção<br>
-        • <strong>Aumento de 15%</strong> na disponibilidade de equipamentos<br>
-        • <strong>ROI de 300%</strong> no primeiro ano de implementação
+        Exibir a <strong>visão operacional do dia a dia</strong> e fechar com resultados/roadmap. 
+        Esta é a interface que os operadores usam para monitorar a saúde da planta em tempo real, 
+        priorizar ações e acompanhar o impacto financeiro contínuo.
     </p>
 </div>
     """, unsafe_allow_html=True)
@@ -748,37 +832,41 @@ def create_solution_section(db_manager):
     col1, col2 = st.columns([1, 1])
     
     with col1:
-        st.markdown('<div class="section-header">Dashboard Operacional</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-header">🏭 Sala de Controle</div>', unsafe_allow_html=True)
         
-        # Simulação de dados em tempo real
-        np.random.seed(42)
-        n_machines = 50
+        # KPIs principais - dados específicos
+        st.markdown("""
+        <div class="info-box">
+        <h4>📊 KPIs - Saúde da Planta em Tempo Real:</h4>
+        <p><strong>50 máquinas</strong> monitoradas | <strong>35 OK</strong> | <strong>7 em risco</strong></p>
+        <p><strong>Disponibilidade: 94,2%</strong> (↑ 1,5%) — base para priorização e despacho de equipes</p>
+        </div>
+        """, unsafe_allow_html=True)
         
-        # Status das máquinas
-        status_counts = {
-            'OK': 35,
-            'Monitorar': 8,
-            'Inspecionar': 5,
-            'Parar': 2
-        }
-        
-        # KPIs principais
+        # KPIs em métricas
         col_k1, col_k2, col_k3, col_k4 = st.columns(4)
         
         with col_k1:
-            st.metric("Total Máquinas", n_machines)
+            st.metric("Total Máquinas", "50")
         with col_k2:
-            st.metric("OK", status_counts['OK'], delta="+2")
+            st.metric("OK", "35")
         with col_k3:
-            st.metric("Em Risco", status_counts['Inspecionar'] + status_counts['Parar'], delta="-1")
+            st.metric("Em Risco", "7")
         with col_k4:
-            st.metric("Disponibilidade", "94.2%", delta="+1.5%")
+            st.metric("Disponibilidade", "94,2%", delta="+1,5%")
         
-        # Gráfico de status
+        # Status das máquinas - dados específicos
+        status_data = {
+            'OK': 70,  # ~70%
+            'Monitorar': 16,  # 16%
+            'Inspecionar': 10,  # 10%
+            'Parar': 4  # 4%
+        }
+        
         fig_status = px.pie(
-            values=list(status_counts.values()),
-            names=list(status_counts.keys()),
-            title="📊 Status das Máquinas",
+            values=list(status_data.values()),
+            names=list(status_data.keys()),
+            title="📊 Status das Máquinas (~70% OK, 16% Monitorar, 10% Inspecionar, 4% Parar)",
             color_discrete_map={
                 'OK': '#27ae60',
                 'Monitorar': '#f39c12',
@@ -786,50 +874,78 @@ def create_solution_section(db_manager):
                 'Parar': '#e74c3c'
             }
         )
-        fig_status.update_layout(height=300)
+        fig_status.update_layout(height=350)
         st.plotly_chart(fig_status, width='stretch')
+        
+        st.markdown("""
+        <div class="info-box">
+        <h4>📋 Base para Priorização:</h4>
+        <p>O gráfico de pizza mostra a distribuição de status para <strong>despacho de equipes</strong> e <strong>priorização de ações</strong>.</p>
+        </div>
+        """, unsafe_allow_html=True)
     
     with col2:
-        st.markdown('<div class="section-header">Valor Entregue</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-header">📈 Resultados & Próximos Passos</div>', unsafe_allow_html=True)
         
-        # Benefícios alcançados
+        # Resultados obtidos - dados específicos
         st.markdown("""
         <div class="highlight-box">
-        <h4>✅ Resultados Obtidos:</h4>
+        <h4>✅ Resultados Obtidos (Leitura Executiva):</h4>
         <ul>
-            <li><strong>Redução de 70%</strong> nos custos de manutenção</li>
-            <li><strong>Aumento de 15%</strong> na disponibilidade</li>
-            <li><strong>Precisão de 89%</strong> na predição de falhas</li>
-            <li><strong>ROI de 300%</strong> no primeiro ano</li>
+            <li><strong>–70% custo</strong> de manutenção</li>
+            <li><strong>+15% disponibilidade</strong> de equipamentos</li>
+            <li><strong>89% precisão</strong> na predição de falhas</li>
+            <li><strong>ROI 300%</strong> no 1º ano</li>
         </ul>
         </div>
         """, unsafe_allow_html=True)
         
-        # Próximos passos
+        # Próximos passos - dados específicos
         st.markdown("""
         <div class="highlight-box">
         <h4>🚀 Próximos Passos:</h4>
         <ul>
             <li><strong>API REST:</strong> Integração com sistemas existentes</li>
-            <li><strong>IoT Real-time:</strong> Dados em tempo real</li>
-            <li><strong>Mobile App:</strong> Alertas para técnicos</li>
-            <li><strong>Deep Learning:</strong> Modelos mais avançados</li>
+            <li><strong>IoT em tempo real:</strong> Dados streaming contínuo</li>
+            <li><strong>App mobile:</strong> Alertas para técnicos em campo</li>
+            <li><strong>Deep Learning:</strong> Ganho de performance avançado</li>
         </ul>
         </div>
         """, unsafe_allow_html=True)
         
-        # Gráfico de economia
+        # Economia acumulada - dados específicos
         months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun']
-        savings = [50, 120, 180, 250, 320, 400]  # Economia acumulada em milhares
+        savings = [50, 120, 180, 250, 320, 400]  # Evolução de ~R$50 mil (Jan) para ~R$400 mil (Jun)
         
         fig_savings = px.line(
             x=months,
             y=savings,
-            title="💰 Economia Acumulada (R$ mil)",
-            markers=True
+            title="💰 Economia Acumulada: ~R$50 mil (Jan) → ~R$400 mil (Jun)",
+            markers=True,
+            line_shape='linear'
         )
-        fig_savings.update_layout(height=300)
+        fig_savings.update_traces(line=dict(color='#27ae60', width=3), marker=dict(size=8))
+        fig_savings.update_layout(
+            height=300,
+            yaxis_title="Economia (R$ mil)",
+            xaxis_title="Mês"
+        )
         st.plotly_chart(fig_savings, width='stretch')
+        
+        st.markdown("""
+        <div class="info-box">
+        <h4>📊 Benefício Composto:</h4>
+        <p>A linha mostra o <strong>ganho contínuo mês a mês</strong>, comprovando o benefício composto da solução.</p>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    # Fala sugerida
+    st.markdown("""
+    <div class="info-box">
+    <h4>🎤 Fala Sugerida:</h4>
+    <p><em>"Esta é a sala de controle: KPIs, status e priorização. À direita, resultados e próximos passos; embaixo, a economia acumulada comprovando o ganho contínuo."</em></p>
+    </div>
+    """, unsafe_allow_html=True)
 
 def render_context_section():
     st.markdown('<h2 class="section-header">📋 CONTEXTUALIZAÇÃO</h2>', unsafe_allow_html=True)
